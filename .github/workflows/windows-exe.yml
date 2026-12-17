@@ -1,0 +1,29 @@
+name: Bouw Contractbeheer EXE
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Installeer PyInstaller
+        run: python -m pip install "pyinstaller>=6,<7"
+      - name: Controleer broncode
+        run: python -m compileall -q app.py overwerk_v16.py perioden_v18.py veiligheid_v19.py
+      - name: Bouw EXE
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name Contractbeheer app.py
+      - name: Controleer EXE
+        shell: pwsh
+        run: |
+          if (!(Test-Path dist/Contractbeheer.exe)) { throw 'EXE ontbreekt' }
+          if ((Get-Item dist/Contractbeheer.exe).Length -lt 100000) { throw 'EXE verdacht klein' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Contractbeheer-Windows-EXE
+          path: dist/Contractbeheer.exe
+          retention-days: 7
